@@ -3,3 +3,5 @@ Flask-Cors
 PyJWT
 bcrypt
 gunicorn
+google-generativeai
+python-dotenv
