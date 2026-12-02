@@ -1,13 +1,12 @@
 .home-container {
     padding-top: 4rem;
-    /* offset navbar */
     min-height: 100vh;
 }
 
 .hero-section {
     position: relative;
     overflow: hidden;
-    padding: 8rem 0;
+    padding: 7rem 0 5.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -17,42 +16,42 @@
 .hero-glow-1,
 .hero-glow-2 {
     position: absolute;
-    width: 600px;
-    height: 600px;
+    width: 520px;
+    height: 520px;
     border-radius: 50%;
     filter: blur(100px);
     z-index: -1;
-    opacity: 0.8;
+    opacity: 0.85;
 }
 
 .hero-glow-1 {
     background: radial-gradient(circle, var(--hero-glow-1) 0%, transparent 70%);
-    top: -100px;
-    right: -100px;
+    top: -120px;
+    right: -120px;
 }
 
 .hero-glow-2 {
     background: radial-gradient(circle, var(--hero-glow-2) 0%, transparent 70%);
-    bottom: -100px;
-    left: -100px;
+    bottom: -120px;
+    left: -120px;
 }
 
 .hero-badge {
-    margin-bottom: 2rem;
-    padding: 0.5rem 1rem !important;
+    margin-bottom: 1.75rem;
+    padding: 0.45rem 1rem !important;
 }
 
 .hero-title {
-    font-size: clamp(3rem, 8vw, 5rem);
-    letter-spacing: -0.02em;
-    margin-bottom: 1.5rem;
+    font-size: clamp(2.6rem, 7vw, 4.5rem);
+    letter-spacing: -0.03em;
+    margin-bottom: 1.25rem;
 }
 
 .hero-subtitle {
-    font-size: 1.25rem;
+    font-size: 1.15rem;
     color: var(--text-muted);
     max-width: 600px;
-    margin: 0 auto 3rem auto;
+    margin: 0 auto 2.5rem auto;
 }
 
 .hero-cta {
@@ -63,12 +62,12 @@
 }
 
 .btn-lg {
-    padding: 1rem 2rem;
-    font-size: 1.125rem;
+    padding: 0.95rem 1.85rem;
+    font-size: 1rem;
 }
 
 .features-section {
-    padding: 6rem 1.5rem;
+    padding: 4.5rem 1.5rem 6rem;
 }
 
 .text-center {
@@ -76,11 +75,15 @@
 }
 
 .section-header h2 {
-    font-size: 2.5rem;
-    margin-bottom: 4rem;
+    font-size: clamp(1.85rem, 3.5vw, 2.4rem);
+    margin-bottom: 3rem;
 }
 
 @media (max-width: 768px) {
+    .hero-section {
+        padding: 4.5rem 0 3.5rem;
+    }
+
     .hero-cta {
         flex-direction: column;
         width: 100%;

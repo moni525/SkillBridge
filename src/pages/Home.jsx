@@ -1,60 +1,53 @@
 import { Link } from 'react-router-dom';
-import { Rocket, Sparkles, Code, Users } from 'lucide-react';
+import { Calendar, Code, Users } from 'lucide-react';
 import FeatureCard from '../components/FeatureCard';
 import './Home.css';
 
 export default function Home() {
     return (
         <div className="home-container">
-            {/* Hero Section */}
-            <section className="hero-section">
-                <div className="hero-glow-1"></div>
-                <div className="hero-glow-2"></div>
-
-                <div className="container hero-content animate-fade-in">
-                    <div className="badge hero-badge">Introducing SkillBridge OS</div>
+            <section className="hero-section container animate-fade-in">
+                <div className="hero-content">
                     <h1 className="hero-title">
-                        Your Campus. <br />
-                        <span className="gradient-text">Supercharged.</span>
+                        Engineering campus planning, mentoring, and labs in one place
                     </h1>
                     <p className="hero-subtitle">
-                        A unified platform connecting RMKCET engineering students with mentors, events, projects, and campus resources.
+                        SkillBridge connects RMKCET students and faculty across events, project roadmaps, lab bookings, and library resources.
                     </p>
 
                     <div className="hero-cta">
                         <Link to="/dashboard" className="btn btn-primary btn-lg">
-                            <Rocket size={20} /> Launch Dashboard
+                            Open workspace
                         </Link>
                         <a href="#features" className="btn btn-secondary btn-lg">
-                            Explore Features
+                            Explore modules
                         </a>
                     </div>
                 </div>
             </section>
 
-            {/* Features Section */}
             <section id="features" className="features-section container">
-                <div className="section-header text-center">
-                    <h2>Everything you need. <br /> All in one place.</h2>
+                <div className="section-header">
+                    <h2>Core modules</h2>
                 </div>
 
                 <div className="grid-3">
                     <FeatureCard
-                        icon={Sparkles}
-                        title="Events Hub"
-                        description="Discover hackathons, workshops, symposiums, and college fests tailored to your interests."
+                        icon={Calendar}
+                        title="Events hub"
+                        description="Track upcoming hackathons, technical workshops, and department sessions"
                         link="/events"
                     />
                     <FeatureCard
                         icon={Users}
-                        title="Mentor Matching"
-                        description="Connect with experienced alumni and seniors who can guide your technical journey."
+                        title="Mentor matching"
+                        description="Filter faculty guides, researchers, and senior student mentors by domain"
                         link="/mentors"
                     />
                     <FeatureCard
                         icon={Code}
-                        title="Project Planner"
-                        description="Plan your next big idea. We'll suggest the right mentors, labs, and equipment."
+                        title="Project planner"
+                        description="Structure weekly project milestones, lab requirements, and skill paths"
                         link="/planner"
                     />
                 </div>

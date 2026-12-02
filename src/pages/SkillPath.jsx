@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Compass, Sparkles, Code, Briefcase, Calendar, ChevronRight, CheckCircle2, Circle, AlertCircle, BarChart3, Target, Clock, Globe } from 'lucide-react';
+import { Compass, CheckCircle2, Circle, AlertCircle } from 'lucide-react';
 import { api } from '../services/api';
 import CustomSelect from '../components/CustomSelect';
 
@@ -12,10 +12,10 @@ export default function SkillPath() {
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [feedback, setFeedback] = useState('');
 
-    // Active Path State
     const [activePath, setActivePath] = useState(null);
-    const [taskStatus, setTaskStatus] = useState({}); // { taskId: boolean }
+    const [taskStatus, setTaskStatus] = useState({});
     const [updatingProgress, setUpdatingProgress] = useState(false);
     const [suggestEasier, setSuggestEasier] = useState(false);
     const [generatingEasier, setGeneratingEasier] = useState(false);
@@ -42,7 +42,6 @@ export default function SkillPath() {
             const data = await api.getActiveSkillPath();
             if (data.has_active_path) {
                 setActivePath(data.path);
-                // Initialize checkboxes based on completed status
                 const initialStatus = {};
                 Object.values(data.path.tasks_by_week).forEach(weekTasks => {
                     weekTasks.forEach(task => {
@@ -70,17 +69,18 @@ export default function SkillPath() {
         e.preventDefault();
         setLoading(true);
         setError('');
+        setFeedback('');
 
         try {
             const data = await api.generateSkillPath(formData);
             if (data.success) {
-                await fetchActivePath(); // Refresh to get the newly created path and its tasks
+                await fetchActivePath();
             } else {
-                setError(data.message || 'Failed to generate skill path.');
+                setError(data.message || 'Failed to generate skill path');
             }
         } catch (err) {
             console.error('Skill Path Gen Error:', err);
-            setError('Connection failed. Please check the backend server.');
+            setError('Connection failed. Check backend server status');
         } finally {
             setLoading(false);
         }
@@ -93,16 +93,15 @@ export default function SkillPath() {
     const handleUpdateProgress = async () => {
         if (!activePath) return;
         setUpdatingProgress(true);
+        setFeedback('');
+        setError('');
 
         try {
-            // Filter tasks based on the CURRENT week we are looking at. 
-            // For simplicity, we process all tasks in the active path.
             const completedIds = [];
             const pendingIds = [];
 
             Object.values(activePath.tasks_by_week).forEach(weekTasks => {
                 weekTasks.forEach(task => {
-                    // Only process tasks that were pending
                     if (task.status === 'pending') {
                         if (taskStatus[task.id]) {
                             completedIds.push(task.id);
@@ -115,7 +114,7 @@ export default function SkillPath() {
 
             if (completedIds.length === 0 && pendingIds.length === 0) {
                 setUpdatingProgress(false);
-                return; // Nothing to update
+                return;
             }
 
             const data = await api.updateSkillTasks(completedIds, pendingIds);
@@ -124,13 +123,14 @@ export default function SkillPath() {
                 if (data.suggest_easier) {
                     setSuggestEasier(true);
                 }
-                await fetchActivePath(); // Refresh the data to show updated weeks
+                setFeedback('Progress saved');
+                await fetchActivePath();
             } else {
-                alert(data.message || "Failed to save progress.");
+                setError(data.message || "Failed to save progress");
             }
         } catch (err) {
             console.error("Update error:", err);
-            alert("Failed to save progress. Please check your connection or server status.");
+            setError("Failed to save progress. Check connection");
         } finally {
             setUpdatingProgress(false);
         }
@@ -140,22 +140,22 @@ export default function SkillPath() {
         if (!activePath) return;
         setGeneratingEasier(true);
         setSuggestEasier(false);
+        setError('');
         try {
             const data = await api.requestEasierPath(activePath.id);
             if (data.success) {
                 await fetchActivePath();
             } else {
-                alert("Failed to generate easier path.");
+                setError("Failed to generate easier path");
             }
         } catch (err) {
             console.error("Easier path error", err);
-            alert("Connection error trying to reach AI.");
+            setError("Connection error reaching server");
         } finally {
             setGeneratingEasier(false);
         }
     };
 
-    // Calculate progress for active path
     let totalTasks = 0;
     let completedTasksCount = 0;
     if (activePath) {
@@ -170,115 +170,136 @@ export default function SkillPath() {
 
     return (
         <div className="container page-layout animate-fade-in">
-            <div className="page-header" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ padding: '0.75rem', backgroundColor: 'rgba(0, 245, 196, 0.1)', borderRadius: '0.75rem', color: 'var(--accent-teal)' }}>
-                    <Compass size={32} />
-                </div>
-                <div>
-                    <h1 className="page-title">Adaptive AI Skill Path</h1>
-                    <p className="page-subtitle">Get a custom roadmap, track your tasks, and let AI adapt to your pace.</p>
-                </div>
+            <div className="page-header">
+                <h1 className="page-title">Skill path</h1>
+                <p className="page-subtitle">Weekly learning roadmap with task tracking and pace adjustment</p>
             </div>
 
-            <div className="grid-2">
-                {/* Form Section */}
-                <div className="card glass">
-                    <h3 style={{ fontSize: '1.25rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Target size={20} color="var(--accent-purple)" />
-                        Create New Path
+            <div className="grid-2" style={{ alignItems: 'start' }}>
+                <div className="card-static">
+                    <h3 style={{ fontSize: '15px', fontWeight: 500, marginBottom: '16px' }}>
+                        Configure roadmap
                     </h3>
-                    <form onSubmit={handleGenerate} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
+                    {error && (
+                        <div className="alert-banner error">
+                            <AlertCircle size={16} strokeWidth={1.5} />
+                            <span>{error}</span>
+                        </div>
+                    )}
+
+                    {feedback && (
+                        <div className="alert-banner success">
+                            <CheckCircle2 size={16} strokeWidth={1.5} />
+                            <span>{feedback}</span>
+                        </div>
+                    )}
+
+                    <form onSubmit={handleGenerate}>
                         <div className="input-group">
-                            <label className="input-label">What is your career goal?</label>
+                            <label className="input-label" htmlFor="skill-goal">Career goal</label>
                             <input
+                                id="skill-goal"
                                 type="text"
                                 name="goal"
                                 className="input-field"
-                                placeholder="e.g. Become a Full Stack Developer"
+                                placeholder="Full Stack Developer"
                                 value={formData.goal}
                                 onChange={handleChange}
                                 required
+                                disabled={loading}
                             />
                         </div>
 
                         <div className="input-group">
-                            <label className="input-label">What are your current skills?</label>
+                            <label className="input-label" htmlFor="skill-current">Current skills</label>
                             <input
+                                id="skill-current"
                                 type="text"
                                 name="current_skills"
                                 className="input-field"
-                                placeholder="e.g. Basic HTML, Python"
+                                placeholder="HTML, CSS, Python"
                                 value={formData.current_skills}
                                 onChange={handleChange}
+                                disabled={loading}
                             />
                         </div>
 
-                        <div className="grid-2" style={{ gap: '1rem' }}>
-                            <CustomSelect 
-                                label="Time Available"
+                        <div className="grid-2" style={{ gap: '12px' }}>
+                            <CustomSelect
+                                label="Weekly pace"
                                 options={timeOptions}
                                 value={formData.time_available}
                                 onChange={(e) => setFormData({ ...formData, time_available: e.target.value })}
                             />
-                            <CustomSelect 
-                                label="Preferred Domain"
+                            <CustomSelect
+                                label="Domain"
                                 options={domainOptions}
                                 value={formData.domain}
                                 onChange={(e) => setFormData({ ...formData, domain: e.target.value })}
                             />
                         </div>
 
-                        {error && <p style={{ color: '#ff4b4b', fontSize: '0.875rem' }}>{error}</p>}
-
-                        <button type="submit" className="btn btn-primary" disabled={loading} style={{ justifyContent: 'center' }}>
-                            {loading ? 'Consulting Gemini AI...' : (activePath ? 'Generate overriding Path' : 'Generate Skill Path')}
-                            {!loading && <Sparkles size={18} />}
+                        <button type="submit" className="btn btn-primary" disabled={loading} style={{ width: '100%' }}>
+                            {loading ? (
+                                <>
+                                    <span className="spinner" />
+                                    <span>Generating roadmap</span>
+                                </>
+                            ) : (
+                                <span>{activePath ? 'Generate new path' : 'Generate skill path'}</span>
+                            )}
                         </button>
                     </form>
                 </div>
 
-                {/* Tracking & Results Section */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     {!loading && !activePath && !generatingEasier && (
-                        <div className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', opacity: 0.6 }}>
-                            <Compass size={48} style={{ marginBottom: '1rem', color: 'var(--text-muted)' }} />
-                            <p>Fill out the form to generate your<br />personalized learning roadmap.</p>
+                        <div className="card-static flex-center" style={{ minHeight: '320px', flexDirection: 'column', textAlign: 'center', gap: '8px' }}>
+                            <Compass size={18} strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
+                            <h3 style={{ fontSize: '15px', fontWeight: 500 }}>Roadmap tracker</h3>
+                            <p style={{ color: 'var(--text-muted)', fontSize: '13px', maxWidth: '300px' }}>
+                                Enter a goal and weekly availability to build a structured multi-week checklist.
+                            </p>
                         </div>
                     )}
 
                     {(loading || generatingEasier) && (
-                        <div className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                            <div style={{ width: '40px', height: '40px', border: '3px solid var(--border-color)', borderTopColor: 'var(--accent-teal)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-                            <p style={{ marginTop: '1rem', color: 'var(--text-muted)' }}>
-                                {generatingEasier ? 'Re-calibrating roadmap with easier tasks...' : 'Analyzing skills and building path...'}
+                        <div className="card-static flex-center" style={{ minHeight: '320px', flexDirection: 'column', gap: '12px' }}>
+                            <div className="spinner-lg" />
+                            <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
+                                {generatingEasier ? 'Adjusting roadmap pace' : 'Building weekly roadmap'}
                             </p>
                         </div>
                     )}
 
                     {!loading && !generatingEasier && activePath && (
-                        <div className="roadmap-container animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxHeight: '700px', overflowY: 'auto', paddingRight: '0.75rem' }}>
-                            <div className="card glass" style={{ borderBottom: '2px solid var(--accent-teal)', padding: '1.5rem' }}>
-                                <div className="flex-between" style={{ marginBottom: '0.75rem' }}>
-                                    <h3 style={{ fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                        <BarChart3 size={22} color="var(--accent-teal)" />
-                                        Active Tracker
-                                    </h3>
-                                    <span style={{ fontWeight: 700, color: 'var(--accent-teal)', fontSize: '1.1rem' }}>{progressPercent}%</span>
+                        <div className="roadmap-container animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '700px', overflowY: 'auto', paddingRight: '4px' }}>
+                            <div className="card-static" style={{ padding: '20px' }}>
+                                <div className="flex-between" style={{ marginBottom: '12px' }}>
+                                    <div>
+                                        <h3 style={{ fontSize: '15px', fontWeight: 500 }}>Active tracker</h3>
+                                        <p className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                            {completedTasksCount}/{totalTasks} tasks
+                                        </p>
+                                    </div>
+                                    <span className="mono" style={{ fontWeight: 500, color: 'var(--accent-text)', fontSize: '16px' }}>
+                                        {progressPercent}%
+                                    </span>
                                 </div>
-                                <div style={{ width: '100%', backgroundColor: 'rgba(255, 255, 255, 0.05)', height: '10px', borderRadius: '5px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
-                                    <div style={{ width: `${progressPercent}%`, background: 'linear-gradient(90deg, var(--accent-teal), #00d4aa)', height: '100%', transition: 'width 0.8s cubic-bezier(0.16, 1, 0.3, 1)', boxShadow: '0 0 10px var(--accent-teal-glow)' }}></div>
+                                <div style={{ width: '100%', backgroundColor: 'var(--bg-raised)', height: '6px', borderRadius: '999px', overflow: 'hidden' }}>
+                                    <div style={{ width: `${progressPercent}%`, backgroundColor: 'var(--accent)', height: '100%', borderRadius: '999px', transition: 'width 400ms var(--ease)' }} />
                                 </div>
 
                                 {suggestEasier && (
-                                    <div className="animate-fade-in" style={{ marginTop: '1rem', padding: '1rem', backgroundColor: 'rgba(255, 171, 0, 0.1)', border: '1px solid rgba(255, 171, 0, 0.3)', borderRadius: '0.5rem', display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                                        <AlertCircle size={24} color="#ffab00" style={{ flexShrink: 0 }} />
+                                    <div className="animate-fade-in" style={{ marginTop: '16px', padding: '12px', backgroundColor: 'var(--warning-bg)', border: '1px solid var(--warning-border)', borderRadius: '8px', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                                        <AlertCircle size={16} strokeWidth={1.5} style={{ color: 'var(--warning)', flexShrink: 0, marginTop: '2px' }} />
                                         <div>
-                                            <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '0.5rem', fontWeight: 500 }}>Falling behind?</p>
-                                            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>You had several tasks roll over. Would you like me to restructure your roadmap to be a bit easier so you can catch up?</p>
-                                            <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                                <button onClick={handleRequestEasier} className="btn btn-primary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>Yes, make it easier</button>
-                                                <button onClick={() => setSuggestEasier(false)} className="btn btn-secondary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>No, I'll manage</button>
+                                            <p style={{ fontSize: '13px', color: 'var(--text-color)', marginBottom: '4px', fontWeight: 500 }}>Pace adjustment available</p>
+                                            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '12px' }}>Several tasks rolled over. You can regenerate this roadmap with lighter weekly milestones.</p>
+                                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                                <button type="button" onClick={handleRequestEasier} className="btn btn-primary" style={{ height: '32px', padding: '0 12px', fontSize: '13px' }}>Simplify roadmap</button>
+                                                <button type="button" onClick={() => setSuggestEasier(false)} className="btn btn-secondary" style={{ height: '32px', padding: '0 12px', fontSize: '13px' }}>Keep current</button>
                                             </div>
                                         </div>
                                     </div>
@@ -286,65 +307,64 @@ export default function SkillPath() {
                             </div>
 
                             {Object.entries(activePath.tasks_by_week).map(([weekNum, tasks]) => {
-                                // Find full week info from roadmap json if it exists
-                                const weekDetails = activePath.roadmap?.weeks?.find(w => w.week_number === parseInt(weekNum)) || {};
+                                const weekDetails = activePath.roadmap?.weeks?.find(w => w.week_number === parseInt(weekNum, 10)) || {};
+                                const weekLabel = String(weekNum).padStart(2, '0');
 
                                 return (
-                                    <div key={weekNum} className="card glass" style={{ borderLeft: '4px solid var(--accent-purple)', padding: '1.5rem' }}>
-                                        <div className="flex-between" style={{ marginBottom: '1.25rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-                                            <h4 style={{ fontSize: '1.1rem', color: 'var(--accent-teal)', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                                <Calendar size={18} />
-                                                Week {weekNum}: {weekDetails.focus || 'Development Phase'}
-                                            </h4>
+                                    <div key={weekNum} className="card-static" style={{ padding: '20px' }}>
+                                        <div className="flex-between" style={{ marginBottom: '12px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
+                                            <div>
+                                                <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block', marginBottom: '2px' }}>
+                                                    Wk {weekLabel}
+                                                </span>
+                                                <h4 style={{ fontSize: '15px', fontWeight: 500 }}>
+                                                    {weekDetails.focus || 'Development phase'}
+                                                </h4>
+                                            </div>
                                         </div>
 
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-
-                                            {/* Actionable Tasks Checklists */}
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                                             {tasks && tasks.length > 0 && (
-                                                <div style={{ backgroundColor: 'var(--bg-secondary)', padding: '1rem', borderRadius: '0.5rem' }}>
-                                                    <p style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.75rem' }}>Actionable Tasks</p>
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                                        {tasks.map(task => (
-                                                            <div
-                                                                key={task.id}
-                                                                onClick={() => { if (task.status === 'pending') toggleTask(task.id) }}
-                                                                style={{
-                                                                    display: 'flex',
-                                                                    gap: '0.75rem',
-                                                                    alignItems: 'flex-start',
-                                                                    padding: '0.5rem',
-                                                                    borderRadius: '0.25rem',
-                                                                    cursor: task.status === 'pending' ? 'pointer' : 'default',
-                                                                    backgroundColor: taskStatus[task.id] ? 'rgba(0, 245, 196, 0.05)' : 'transparent',
-                                                                    transition: 'all 0.2s'
-                                                                }}
-                                                            >
-                                                                <div style={{ marginTop: '0.1rem' }}>
-                                                                    {taskStatus[task.id] ? (
-                                                                        <CheckCircle2 size={18} color="var(--accent-teal)" />
-                                                                    ) : (
-                                                                        <Circle size={18} color="var(--text-muted)" />
-                                                                    )}
-                                                                </div>
-                                                                <span style={{
-                                                                    fontSize: '0.9rem',
-                                                                    color: taskStatus[task.id] ? 'var(--text-muted)' : 'var(--text-primary)',
-                                                                    textDecoration: taskStatus[task.id] ? 'line-through' : 'none'
-                                                                }}>
-                                                                    {task.task_text}
-                                                                </span>
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                                    {tasks.map(task => (
+                                                        <div
+                                                            key={task.id}
+                                                            onClick={() => { if (task.status === 'pending') toggleTask(task.id); }}
+                                                            style={{
+                                                                display: 'flex',
+                                                                gap: '10px',
+                                                                alignItems: 'center',
+                                                                padding: '8px 10px',
+                                                                borderRadius: '8px',
+                                                                border: '1px solid var(--border-color)',
+                                                                cursor: task.status === 'pending' ? 'pointer' : 'default',
+                                                                backgroundColor: taskStatus[task.id] ? 'var(--bg-raised)' : 'var(--surface-subtle)',
+                                                                transition: 'background-color 150ms var(--ease)'
+                                                            }}
+                                                        >
+                                                            <div style={{ flexShrink: 0, display: 'flex' }}>
+                                                                {taskStatus[task.id] ? (
+                                                                    <CheckCircle2 size={16} strokeWidth={1.5} style={{ color: 'var(--accent-text)' }} />
+                                                                ) : (
+                                                                    <Circle size={16} strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
+                                                                )}
                                                             </div>
-                                                        ))}
-                                                    </div>
+                                                            <span style={{
+                                                                fontSize: '13px',
+                                                                color: taskStatus[task.id] ? 'var(--text-muted)' : 'var(--text-color)',
+                                                                textDecoration: taskStatus[task.id] ? 'line-through' : 'none'
+                                                            }}>
+                                                                {task.task_text}
+                                                            </span>
+                                                        </div>
+                                                    ))}
                                                 </div>
                                             )}
 
-                                            {/* Extra Information */}
                                             {weekDetails.resources && weekDetails.resources.length > 0 && (
-                                                <div>
-                                                    <p style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Learning Material</p>
-                                                    <p style={{ fontSize: '0.875rem' }}>{weekDetails.resources[0]}</p>
+                                                <div style={{ paddingTop: '8px', borderTop: '1px solid var(--border-color)' }}>
+                                                    <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '2px' }}>Reference</p>
+                                                    <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{weekDetails.resources[0]}</p>
                                                 </div>
                                             )}
                                         </div>
@@ -352,13 +372,14 @@ export default function SkillPath() {
                                 );
                             })}
 
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                                 <button
+                                    type="button"
                                     className="btn btn-primary"
                                     disabled={updatingProgress || progressPercent === 100}
                                     onClick={handleUpdateProgress}
                                 >
-                                    {updatingProgress ? 'Saving...' : 'Save & Update Progress'}
+                                    {updatingProgress ? 'Saving' : 'Save progress'}
                                 </button>
                             </div>
                         </div>
@@ -366,15 +387,11 @@ export default function SkillPath() {
                 </div>
             </div>
             <style>{`
-                @keyframes spin {
-                    0% { transform: rotate(0deg); }
-                    100% { transform: rotate(360deg); }
-                }
                 .roadmap-container::-webkit-scrollbar {
                     width: 6px;
                 }
                 .roadmap-container::-webkit-scrollbar-thumb {
-                    background-color: var(--border-color);
+                    background-color: var(--border-strong);
                     border-radius: 3px;
                 }
             `}</style>

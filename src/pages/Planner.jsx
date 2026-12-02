@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sparkles, Layout, Brain, Users, Package, Rocket, AlertCircle } from 'lucide-react';
+import { Layout, Users, Package, Rocket, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api } from '../services/api';
 import CustomSelect from '../components/CustomSelect';
 
@@ -10,6 +10,7 @@ export default function Planner() {
     const [planData, setPlanData] = useState(null);
     const [activeTab, setActiveTab] = useState('roadmap');
     const [isGenerating, setIsGenerating] = useState(false);
+    const [error, setError] = useState('');
 
     const domainOptions = [
         { value: 'ai', label: 'Artificial Intelligence' },
@@ -21,6 +22,11 @@ export default function Planner() {
 
     const handlePlan = async (e) => {
         e.preventDefault();
+        setError('');
+        if (!domain) {
+            setError('Select a project domain first');
+            return;
+        }
         setIsGenerating(true);
 
         try {
@@ -28,12 +34,13 @@ export default function Planner() {
             if (data.success) {
                 setPlanData(data.plan);
                 setShowPlan(true);
+                setActiveTab('roadmap');
             } else {
-                alert(data.message || "Failed to generate plan.");
+                setError(data.message || "Failed to generate plan");
             }
-        } catch (error) {
-            console.error('Error saving project', error);
-            alert("Ensure you are logged in.");
+        } catch (err) {
+            console.error('Error saving project', err);
+            setError("Sign in required to generate a project plan");
         } finally {
             setIsGenerating(false);
         }
@@ -42,108 +49,134 @@ export default function Planner() {
     return (
         <div className="container page-layout animate-fade-in">
             <div className="page-header">
-                <h1 className="page-title">Project Architect</h1>
-                <p className="page-subtitle">Turn your vision into an intelligent execution plan with AI.</p>
+                <h1 className="page-title">Project planner</h1>
+                <p className="page-subtitle">Scope milestones, campus mentors, lab equipment, and resume summary</p>
             </div>
 
-            <div className="grid-2">
-                <div className="card glass">
-                    <h3 style={{ marginBottom: '1.5rem', fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Brain size={20} color="var(--accent-teal)" />
-                        Describe Your Idea
+            <div className="grid-2" style={{ alignItems: 'start' }}>
+                <div className="card-static">
+                    <h3 style={{ marginBottom: '16px', fontSize: '15px', fontWeight: 500 }}>
+                        Project brief
                     </h3>
+
+                    {error && (
+                        <div className="alert-banner error">
+                            <AlertCircle size={16} strokeWidth={1.5} />
+                            <span>{error}</span>
+                        </div>
+                    )}
+
                     <form onSubmit={handlePlan}>
-                        <CustomSelect 
-                            label="Project Domain"
+                        <CustomSelect
+                            label="Domain"
                             options={domainOptions}
                             value={domain}
                             onChange={(e) => setDomain(e.target.value)}
-                            placeholder="Select Project Domain..."
+                            placeholder="Select domain"
                         />
                         <div className="input-group">
-                            <label className="input-label">Project Description</label>
+                            <label className="input-label" htmlFor="planner-idea">Description</label>
                             <textarea
+                                id="planner-idea"
                                 className="input-field"
-                                rows="4"
-                                placeholder="E.g., A smart campus entry system using RFID and facial recognition..."
+                                rows="5"
+                                placeholder="Smart campus entry system using RFID and camera verification"
                                 value={idea}
                                 onChange={(e) => setIdea(e.target.value)}
                                 required
                                 disabled={isGenerating}
                             ></textarea>
                         </div>
-                        <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '1rem' }} disabled={isGenerating}>
-                            <Sparkles size={18} /> {isGenerating ? 'Architecting Plan...' : 'Generate AI Plan'}
+                        <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={isGenerating}>
+                            {isGenerating ? (
+                                <>
+                                    <span className="spinner" />
+                                    <span>Generating plan</span>
+                                </>
+                            ) : (
+                                <span>Generate plan</span>
+                            )}
                         </button>
                     </form>
                 </div>
 
-                {showPlan && planData && (
-                    <div className="card animate-fade-in" style={{ borderColor: 'var(--accent-teal)' }}>
-                        <h3 style={{ marginBottom: '1.5rem', fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <Sparkles className="logo-icon" size={20} /> Your Structured AI Plan
-                        </h3>
+                {!showPlan && !isGenerating && (
+                    <div className="card-static flex-center" style={{ flexDirection: 'column', textAlign: 'center', minHeight: '320px', gap: '8px' }}>
+                        <Rocket size={18} strokeWidth={1.5} style={{ color: 'var(--text-muted)' }} />
+                        <h3 style={{ fontSize: '15px', fontWeight: 500 }}>Execution blueprint</h3>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '13px', maxWidth: '300px' }}>
+                            Choose a domain and describe your project to generate weekly phases, mentor suggestions, and lab needs.
+                        </p>
+                    </div>
+                )}
 
-                        <div style={{ display: 'flex', gap: '1rem', borderBottom: '1px solid var(--border-color)', marginBottom: '1.5rem', overflowX: 'auto', paddingBottom: '0.5rem' }}>
+                {isGenerating && (
+                    <div className="card-static flex-center" style={{ flexDirection: 'column', minHeight: '320px', gap: '12px' }}>
+                        <div className="spinner-lg" />
+                        <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Building milestones and resource plan</p>
+                    </div>
+                )}
+
+                {showPlan && planData && !isGenerating && (
+                    <div className="card-static animate-fade-in">
+                        <div className="flex-between" style={{ marginBottom: '16px' }}>
+                            <h3 style={{ fontSize: '15px', fontWeight: 500 }}>Structured plan</h3>
+                            <span className="status-inline">
+                                <CheckCircle2 size={16} strokeWidth={1.5} style={{ color: 'var(--positive)' }} />
+                                <span>Saved</span>
+                            </span>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '4px', borderBottom: '1px solid var(--border-color)', marginBottom: '16px', overflowX: 'auto', paddingBottom: '12px' }}>
                             {[
-                                { id: 'roadmap', icon: <Rocket size={16} />, label: 'Roadmap' },
-                                { id: 'mentors', icon: <Users size={16} />, label: 'Mentors' },
-                                { id: 'resources', icon: <Package size={16} />, label: 'Resources' },
-                                { id: 'resume', icon: <Layout size={16} />, label: 'Resume' }
+                                { id: 'roadmap', icon: <Rocket size={16} strokeWidth={1.5} />, label: 'Roadmap' },
+                                { id: 'mentors', icon: <Users size={16} strokeWidth={1.5} />, label: 'Mentors' },
+                                { id: 'resources', icon: <Package size={16} strokeWidth={1.5} />, label: 'Resources' },
+                                { id: 'resume', icon: <Layout size={16} strokeWidth={1.5} />, label: 'Resume' }
                             ].map(tab => (
                                 <button
                                     key={tab.id}
+                                    type="button"
                                     onClick={() => setActiveTab(tab.id)}
-                                    style={{
-                                        padding: '0.6rem 1rem',
-                                        background: activeTab === tab.id ? 'rgba(0, 245, 196, 0.1)' : 'none',
-                                        border: 'none',
-                                        borderRadius: '8px',
-                                        color: activeTab === tab.id ? 'var(--accent-teal)' : 'var(--text-muted)',
-                                        fontWeight: activeTab === tab.id ? 600 : 500,
-                                        cursor: 'pointer',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '0.5rem',
-                                        whiteSpace: 'nowrap',
-                                        transition: 'all 0.2s ease'
-                                    }}
+                                    className={`filter-pill ${activeTab === tab.id ? 'active' : ''}`}
+                                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                                 >
-                                    {tab.icon} {tab.label}
+                                    {tab.icon}
+                                    <span>{tab.label}</span>
                                 </button>
                             ))}
                         </div>
 
                         {activeTab === 'roadmap' && (
                             <div className="animate-fade-in">
-                                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
+                                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
                                     {planData.tech_stack?.map((tech, i) => (
-                                        <span key={i} className="badge">{tech}</span>
+                                        <span key={i} className="tag">{tech}</span>
                                     ))}
                                 </div>
 
-                                <h4 style={{ fontSize: '1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                    <Rocket size={18} color="var(--accent-teal)" />
-                                    Execution Milestones
+                                <h4 style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '12px' }}>
+                                    Execution milestones
                                 </h4>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                                     {planData.weekly_tasks?.map((week, i) => (
-                                        <div key={i} style={{ padding: '1.25rem', backgroundColor: 'rgba(255, 255, 255, 0.03)', border: '1px solid var(--border-color)', borderRadius: '12px' }}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                                                <strong style={{ color: 'var(--accent-teal)', fontSize: '0.9rem' }}>PHASE {week.week}</strong>
+                                        <div key={i} style={{ padding: '12px', backgroundColor: 'var(--surface-subtle)', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
+                                            <div className="mono" style={{ color: 'var(--accent-text)', fontSize: '12px', marginBottom: '4px' }}>
+                                                Phase {week.week}
                                             </div>
-                                            <h5 style={{ fontSize: '1.05rem', marginBottom: '0.5rem' }}>{week.task}</h5>
-                                            <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>{week.details}</p>
+                                            <h5 style={{ fontSize: '14px', fontWeight: 500, marginBottom: '4px' }}>{week.task}</h5>
+                                            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{week.details}</p>
                                         </div>
                                     ))}
                                 </div>
 
                                 {planData.risk_warnings && planData.risk_warnings.length > 0 && (
-                                    <div style={{ marginTop: '1.5rem', padding: '1rem', backgroundColor: 'rgba(239, 68, 68, 0.05)', borderLeft: '3px solid #ef4444', borderRadius: '0 12px 12px 0' }}>
-                                        <h4 style={{ color: '#ef4444', fontSize: '0.875rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                            <AlertCircle size={16} /> Potential Risks & Warnings
+                                    <div style={{ marginTop: '16px', padding: '12px', backgroundColor: 'var(--danger-bg)', border: '1px solid var(--danger-border)', borderRadius: '8px' }}>
+                                        <h4 style={{ color: 'var(--danger)', fontSize: '13px', fontWeight: 500, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            <AlertCircle size={16} strokeWidth={1.5} />
+                                            <span>Potential risks</span>
                                         </h4>
-                                        <ul style={{ listStylePosition: 'inside', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                                        <ul style={{ listStylePosition: 'inside', fontSize: '13px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                             {planData.risk_warnings.map((risk, i) => <li key={i}>{risk}</li>)}
                                         </ul>
                                     </div>
@@ -153,11 +186,11 @@ export default function Planner() {
 
                         {activeTab === 'mentors' && (
                             <div className="animate-fade-in">
-                                <h4 style={{ fontSize: '1rem', marginBottom: '1rem' }}>Suggested Campus Mentors</h4>
+                                <h4 style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '12px' }}>Suggested campus mentors</h4>
                                 {planData.mentors_suggested?.map((mentor, i) => (
-                                    <div key={i} style={{ padding: '1rem', backgroundColor: 'rgba(123, 97, 255, 0.05)', borderRadius: '0.5rem', border: '1px solid rgba(123, 97, 255, 0.2)', marginBottom: '0.75rem' }}>
-                                        <strong style={{ display: 'block', fontSize: '1.05rem', color: 'var(--text-color)' }}>{mentor.name}</strong>
-                                        <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>{mentor.reason}</p>
+                                    <div key={i} style={{ padding: '12px', backgroundColor: 'var(--surface-subtle)', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '8px' }}>
+                                        <strong style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: 'var(--text-color)' }}>{mentor.name}</strong>
+                                        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>{mentor.reason}</p>
                                     </div>
                                 ))}
                             </div>
@@ -165,11 +198,11 @@ export default function Planner() {
 
                         {activeTab === 'resources' && (
                             <div className="animate-fade-in">
-                                <h4 style={{ fontSize: '1rem', marginBottom: '1rem' }}>Required Campus Labs</h4>
+                                <h4 style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '12px' }}>Required campus labs</h4>
                                 {planData.resources_needed?.map((lab, i) => (
-                                    <div key={i} style={{ padding: '1rem', backgroundColor: 'rgba(45, 212, 191, 0.05)', borderRadius: '0.5rem', border: '1px solid rgba(45, 212, 191, 0.2)', marginBottom: '0.75rem' }}>
-                                        <strong style={{ display: 'block', fontSize: '1.05rem', color: 'var(--text-color)' }}>{lab.name}</strong>
-                                        <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>{lab.reason}</p>
+                                    <div key={i} style={{ padding: '12px', backgroundColor: 'var(--surface-subtle)', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '8px' }}>
+                                        <strong style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: 'var(--text-color)' }}>{lab.name}</strong>
+                                        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>{lab.reason}</p>
                                     </div>
                                 ))}
                             </div>
@@ -177,23 +210,19 @@ export default function Planner() {
 
                         {activeTab === 'resume' && (
                             <div className="animate-fade-in">
-                                <h4 style={{ fontSize: '1rem', marginBottom: '1rem' }}>Resume Elevator Pitch</h4>
-                                <div style={{ padding: '1.5rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '0.5rem', fontStyle: 'italic', color: 'var(--text-color)', lineHeight: 1.6 }}>
-                                    "{planData.resume_description}"
+                                <h4 style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '8px' }}>Resume summary</h4>
+                                <div style={{ padding: '16px', backgroundColor: 'var(--surface-subtle)', border: '1px solid var(--border-color)', borderRadius: '8px', color: 'var(--text-color)', lineHeight: 1.55, fontSize: '14px' }}>
+                                    {planData.resume_description}
                                 </div>
 
-                                <h4 style={{ fontSize: '1rem', marginTop: '1.5rem', marginBottom: '0.5rem' }}>Skills to be Gained</h4>
-                                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                <h4 style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-secondary)', marginTop: '16px', marginBottom: '8px' }}>Skills covered</h4>
+                                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                                     {planData.required_skills?.map((skill, i) => (
-                                        <span key={i} className="badge">{skill}</span>
+                                        <span key={i} className="tag tag-accent">{skill}</span>
                                     ))}
                                 </div>
                             </div>
                         )}
-
-                        <div style={{ marginTop: '2rem' }}>
-                            <button className="btn btn-secondary" style={{ width: '100%' }}>Plan Saved to Dashboard</button>
-                        </div>
                     </div>
                 )}
             </div>

@@ -3,16 +3,28 @@ import { Link } from 'react-router-dom';
 
 export default function DashboardCard({ title, link, linkText, children }) {
     return (
-        <div className="card dashboard-card" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            <div className="flex-between" style={{ marginBottom: '1.5rem' }}>
-                <h3 style={{ fontSize: '1.15rem' }}>{title}</h3>
+        <div className="card-static" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            <div className="flex-between" style={{ marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid var(--border-color)' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 500 }}>{title}</h3>
                 {link && (
-                    <Link to={link} style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.875rem', fontWeight: 600, color: 'var(--accent-purple)' }}>
-                        {linkText || 'View All'} <ArrowRight size={14} />
+                    <Link
+                        to={link}
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '13px',
+                            fontWeight: 500,
+                            color: 'var(--accent-text)',
+                            whiteSpace: 'nowrap'
+                        }}
+                    >
+                        <span>{linkText || 'View all'}</span>
+                        <ArrowRight size={14} strokeWidth={1.5} />
                     </Link>
                 )}
             </div>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {children}
             </div>
         </div>

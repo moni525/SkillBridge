@@ -13,6 +13,7 @@ import SkillPath from './pages/SkillPath';
 import Library from './pages/Library';
 import ProtectedRoute from './components/ProtectedRoute';
 import Chatbot from './components/Chatbot';
+import ScrollControls from './components/ScrollControls';
 import './index.css';
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
     <ThemeProvider>
       <Router>
         <Navbar />
+        <ScrollControls />
         <main>
           <Routes>
             <Route path="/" element={<Login />} />

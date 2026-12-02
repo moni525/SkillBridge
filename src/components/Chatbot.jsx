@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
-import { MessageSquare, X, Send, Sparkles } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { MessageSquare, X, Send, Bot } from 'lucide-react';
 import './Chatbot.css';
 import { API_BASE_URL } from '../services/api';
 
 export default function Chatbot() {
+    const location = useLocation();
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState([
-        { text: "Hi there! 👋 I'm the SkillBridge AI Assistant. You can ask me about events, labs, or mentors currently available on campus!", isBot: true }
+        { text: "SkillBridge assistant ready. Ask about campus events, labs, mentors, or library availability.", isBot: true }
     ]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -19,6 +21,10 @@ export default function Chatbot() {
     useEffect(() => {
         scrollToBottom();
     }, [messages, isOpen]);
+
+    if (location.pathname === '/') {
+        return null;
+    }
 
     const handleSend = async (e) => {
         e.preventDefault();
@@ -40,7 +46,7 @@ export default function Chatbot() {
             setMessages(prev => [...prev, { text: data.reply, isBot: true }]);
         } catch (error) {
             console.error('Chat error:', error);
-            setMessages(prev => [...prev, { text: 'Sorry, I am having trouble reaching the server.', isBot: true }]);
+            setMessages(prev => [...prev, { text: 'Unable to reach the server right now.', isBot: true }]);
         } finally {
             setIsLoading(false);
         }
@@ -48,30 +54,31 @@ export default function Chatbot() {
 
     return (
         <div className="chatbot-container">
-            {/* Chat Toggle Button */}
             <button
                 className={`chat-toggle-btn ${isOpen ? 'active' : ''}`}
                 onClick={() => setIsOpen(!isOpen)}
-                aria-label="Toggle AI Chat"
+                aria-label="Toggle campus assistant"
             >
-                {isOpen ? <X size={24} /> : <MessageSquare size={24} />}
+                {isOpen ? <X size={18} strokeWidth={1.5} /> : <MessageSquare size={18} strokeWidth={1.5} />}
             </button>
 
-            {/* Chat Window */}
             {isOpen && (
                 <div className="chat-window animate-fade-in">
                     <div className="chat-header">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <div style={{ backgroundColor: 'rgba(0, 245, 196, 0.2)', padding: '0.4rem', borderRadius: '50%', color: 'var(--accent-teal)' }}>
-                                <Sparkles size={18} />
-                            </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ width: 28, height: 28, borderRadius: '6px', background: 'var(--bg-raised)', border: '1px solid var(--border-color)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)' }}>
+                                <Bot size={16} strokeWidth={1.5} />
+                            </span>
                             <div>
-                                <h3 style={{ fontSize: '1rem', margin: 0 }}>SkillBridge AI</h3>
-                                <span style={{ fontSize: '0.75rem', color: 'var(--accent-teal)' }}>Online</span>
+                                <h3 style={{ fontSize: '14px', fontWeight: 500, margin: 0 }}>Campus assistant</h3>
+                                <span className="status-inline" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                                    <span className="status-dot status-dot--ok" />
+                                    <span>Ready</span>
+                                </span>
                             </div>
                         </div>
-                        <button onClick={() => setIsOpen(false)} className="btn-icon">
-                            <X size={18} />
+                        <button onClick={() => setIsOpen(false)} className="btn-icon" aria-label="Close assistant">
+                            <X size={16} strokeWidth={1.5} />
                         </button>
                     </div>
 
@@ -86,9 +93,9 @@ export default function Chatbot() {
                         {isLoading && (
                             <div className="message-wrapper bot">
                                 <div className="message-bubble bot" style={{ display: 'flex', gap: '4px', alignItems: 'center', height: '36px' }}>
-                                    <div className="typing-dot"></div>
-                                    <div className="typing-dot" style={{ animationDelay: '0.2s' }}></div>
-                                    <div className="typing-dot" style={{ animationDelay: '0.4s' }}></div>
+                                    <div className="typing-dot" />
+                                    <div className="typing-dot" style={{ animationDelay: '0.2s' }} />
+                                    <div className="typing-dot" style={{ animationDelay: '0.4s' }} />
                                 </div>
                             </div>
                         )}
@@ -100,16 +107,17 @@ export default function Chatbot() {
                             type="text"
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
-                            placeholder="Ask me anything about campus..."
+                            placeholder="Ask about events, labs, or mentors"
                             className="chat-input"
                         />
                         <button
                             type="submit"
                             className="btn btn-primary"
-                            style={{ padding: '0.5rem', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                            style={{ width: '36px', height: '36px', padding: 0 }}
                             disabled={!input.trim() || isLoading}
+                            aria-label="Send message"
                         >
-                            <Send size={16} style={{ marginLeft: '2px' }} />
+                            <Send size={16} strokeWidth={1.5} />
                         </button>
                     </form>
                 </div>

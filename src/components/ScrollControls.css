@@ -1,0 +1,63 @@
+.scroll-progress-track {
+    position: fixed;
+    top: 4rem;
+    left: 0;
+    width: 100%;
+    height: 2.5px;
+    background: transparent;
+    z-index: 81;
+    pointer-events: none;
+}
+
+.scroll-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-teal-bright), var(--accent-blue), var(--accent-purple));
+    box-shadow: 0 0 10px var(--accent-teal-glow);
+    transition: width 0.1s linear, opacity 0.2s ease;
+    border-radius: 0 999px 999px 0;
+}
+
+.scroll-top-btn {
+    position: fixed;
+    right: 1.85rem;
+    bottom: 5.75rem;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    color: var(--text-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    z-index: 89;
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.scroll-top-btn.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+.scroll-top-btn:hover {
+    border-color: var(--accent-teal);
+    color: var(--accent-teal-text);
+    transform: translateY(-2px);
+}
+
+@media (max-width: 480px) {
+    .scroll-top-btn {
+        right: 1.25rem;
+        bottom: 5.15rem;
+        width: 40px;
+        height: 40px;
+    }
+}
