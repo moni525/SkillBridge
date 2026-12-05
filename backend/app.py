@@ -10,16 +10,33 @@ import google.generativeai as genai
 from functools import wraps
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
-# Configure Gemini
-genai.configure(api_key=os.environ.get("GEMINI_API_KEY", "dummy_key"))
+
+def get_gemini_api_key():
+    """Return a configured Gemini API key from environment variables, or None."""
+    key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not key or key in {"dummy_key", "your_gemini_api_key", "your_gemini_api_key_here"}:
+        return None
+    return key
+
+
+# Configure Gemini only when a valid API key is present
+_gemini_api_key = get_gemini_api_key()
+if _gemini_api_key:
+    genai.configure(api_key=_gemini_api_key)
+else:
+    print("WARNING: GEMINI_API_KEY is not configured. AI endpoints will return a missing-key error.")
 
 app = Flask(__name__)
 # Enable CORS for all routes and origins to allow headers like Authorization
 CORS(app, resources={r"/*": {"origins": "*"}})
 
-app.config['SECRET_KEY'] = 'your_super_secret_key_here_for_demo'
+_secret_key = (os.getenv("SECRET_KEY") or "").strip()
+if not _secret_key:
+    print("WARNING: SECRET_KEY is not set in environment; using development fallback key.")
+    _secret_key = "dev_only_fallback_secret_change_in_production"
+app.config['SECRET_KEY'] = _secret_key
 
 def get_db_connection():
     conn = sqlite3.connect('database.db', timeout=5) # Prevent lock errors
@@ -156,8 +173,8 @@ def save_project(current_user_id):
     description = data.get('description', '')
         
     try:
-        if os.environ.get("GEMINI_API_KEY", "dummy_key") == "dummy_key":
-            return jsonify({'success': False, 'message': 'Missing API Key! Please add it to the .env file.'}), 400
+        if not get_gemini_api_key():
+            return jsonify({'success': False, 'message': 'Missing GEMINI_API_KEY! Please add it to backend/.env or your environment variables.'}), 400
 
         conn = get_db_connection()
         cursor = conn.cursor()
@@ -422,8 +439,8 @@ Return ONLY a structured JSON response exactly matching this schema. Do not encl
   ]
 }}"""
     try:
-        if os.environ.get("GEMINI_API_KEY", "dummy_key") == "dummy_key":
-            return jsonify({'success': False, 'message': 'Missing API Key! Please add it to the .env file in the backend folder and restart the backend.'}), 400
+        if not get_gemini_api_key():
+            return jsonify({'success': False, 'message': 'Missing GEMINI_API_KEY! Please add it to backend/.env and restart the backend.'}), 400
             
         model = genai.GenerativeModel('gemini-1.5-flash')
         response = model.generate_content(prompt)
@@ -772,6 +789,9 @@ Return ONLY a structured JSON response exactly matching this schema. Do not encl
 }}"""
 
     try:
+        if not get_gemini_api_key():
+            return jsonify({'success': False, 'message': 'Missing GEMINI_API_KEY! Please add it to backend/.env and restart the backend.'}), 400
+
         model = genai.GenerativeModel('gemini-1.5-flash')
         response = model.generate_content(prompt)
         text = response.text.strip()
